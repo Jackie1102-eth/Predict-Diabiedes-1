@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>So sánh mô hình dự đoán tiểu đường</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='diabetes.css') }}">
+  <script src="{{ url_for('static', filename='compare.js') }}" defer></script>
+</head>
+<body>
+<main class="shell">
+  <header class="hero">
+    <div class="hero-copy">
+      <h1>So sánh mô hình<br class="desktop-break"> dự đoán tiểu đường</h1>
+      <p class="hero-text">Nhập một hồ sơ, so sánh dự đoán của ba mô hình</p>
+    </div>
+    <img class="hero-photo" src="{{ url_for('static', filename='so-tay-mo-hinh.webp') }}"
+         width="212" height="128" alt="Sổ tay với các điểm dữ liệu minh họa">
+  </header>
+  <div class="workspace">
+    <section class="card" aria-labelledby="form-heading">
+      <header class="card-header">
+        <div>
+          <h2 id="form-heading">Thông tin hồ sơ</h2>
+          <p>Chọn mẫu để chạy ngay hoặc tự nhập 8 chỉ số</p>
+        </div>
+      </header>
+      <form id="profile" method="post" action="{{ url_for('index') }}#results" novalidate>
+        <div class="presets" role="group" aria-label="Chạy hồ sơ mẫu">
+          <button type="submit" name="run" value="a" class="button secondary">Mẫu A</button>
+          <button type="submit" name="run" value="b" class="button secondary">Mẫu B</button>
+          <button type="submit" name="run" value="c" class="button secondary">Mẫu C</button>
+          <button type="submit" name="run" value="random" class="button secondary">Ngẫu nhiên</button>
+        </div>
+        <div class="fields">
+          {% for name, title, unit in fields %}
+          <div class="field">
+            <label for="{{ name }}">{{ title }}</label>
+            <div class="input-wrap">
+              <input id="{{ name }}" name="{{ name }}" value="{{ values[name] }}"
+                     inputmode="{{ 'numeric' if name in ('Pregnancies', 'Age') else 'decimal' }}"
+                     required maxlength="40" autocomplete="off" aria-describedby="{{ name }}-error{% if unit %} {{ name }}-unit{% endif %}"
+                     {% if name in errors %}aria-invalid="true"{% endif %}>
+              {% if unit %}<span class="unit" id="{{ name }}-unit">{{ unit }}</span>{% endif %}
+            </div>
+            <span class="field-error" id="{{ name }}-error">{{ errors.get(name, '') }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="form-footer">
+          <button type="submit" name="run" value="manual" class="button primary">So sánh dự đoán</button>
+          <button type="button" class="button quiet" id="clear">Xóa dữ liệu</button>
+        </div>
+      </form>
+    </section>
+    <section class="card result-card" id="results" aria-labelledby="result-heading" tabindex="-1">
+      <h2 id="result-heading">Kết quả theo mô hình</h2>
+      <p class="result-summary" role="status">{% if predictions %}{{ run_name }} · Đã dự đoán{% elif errors %}Sửa các ô báo lỗi rồi thử lại{% else %}Chưa có dự đoán cho hồ sơ này{% endif %}</p>
+      <table class="comparison" aria-labelledby="result-heading" aria-describedby="score-note">
+        <colgroup span="2"></colgroup>
+        <colgroup span="2"></colgroup>
+        <thead>
+          <tr class="group-head">
+            <th colspan="2" scope="colgroup">Hồ sơ hiện tại</th>
+            <th colspan="2" scope="colgroup">Tập kiểm tra</th>
+          </tr>
+          <tr>
+            <th scope="col">Mô hình</th>
+            <th scope="col" class="prediction-cell">Dự đoán</th>
+            <th scope="col" class="numeric">Độ chính xác</th>
+            <th scope="col" class="numeric">F1</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for name, metrics in scores.items() %}
+          {% set prediction = predictions.get(name) %}
+          <tr>
+            <th scope="row">{{ name }}</th>
+            <td class="prediction-cell"><span class="model-label{% if prediction is not none %} class-{{ prediction }}{% endif %}">{{ 'Lớp ' ~ prediction if prediction is not none else 'Chưa có' }}</span></td>
+            <td class="numeric">{{ ('%.2f' | format(metrics.accuracy)).replace('.', ',') }}%</td>
+            <td class="numeric">{{ ('%.2f' | format(metrics.f1_score)).replace('.', ',') }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p id="score-note" class="scope">Độ chính xác và F1 là điểm cố định trên tập kiểm tra. Khi đổi hồ sơ, chỉ cột Dự đoán có thể đổi.</p>
+      <p class="scope">Theo nhãn của bài toán, lớp 0 là âm tính và lớp 1 là dương tính.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>
